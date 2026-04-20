@@ -1,0 +1,34 @@
+# UncleJV2 trading system crontab — trader user
+# Install: crontab /opt/trading/trading_system/deploy/crontab.txt
+# All times are Eastern Time (TZ set below).
+# install.sh patches /opt/trading/trading_system to the real path before installing.
+
+SHELL=/bin/bash
+TZ=America/New_York
+APP=/opt/trading/trading_system
+VENV=$APP/.venv
+PYTHON=$VENV/bin/python
+LOG=/var/log/trading
+
+# ── Nightly pipeline (ingest → regime → screener → watchlist) ────────────────
+# Runs Mon–Sat at 9:00 PM ET.
+# Saturday covers Sunday's market holiday; Sunday night prepares Monday open.
+0 21 * * 0-5 cd $APP && $PYTHON -m orchestrator.nightly >> $LOG/nightly.log 2>&1
+
+# ── Market open: gate + size + submit (DRY_RUN=true by default) ──────────────
+# Runs Mon–Fri at 9:45 AM ET (15 min after open — lets opening volatility settle).
+45 9 * * 1-5 cd $APP && $PYTHON -m orchestrator.market_open >> $LOG/market_open.log 2>&1
+
+# ── Market monitor: start at 9:47 AM ET Mon–Fri ──────────────────────────────
+# Starts 2 min after market_open finishes. The monitor exits itself at 4:00 PM ET.
+47 9 * * 1-5 sudo /bin/systemctl start market-monitor
+
+# ── Nightly backup: 11:00 PM ET ──────────────────────────────────────────────
+0 23 * * * $APP/deploy/backup.sh >> $LOG/backup.log 2>&1
+
+# ── Health check: 10 AM and 5 PM ET, Mon–Fri ─────────────────────────────────
+0 10,17 * * 1-5 $APP/deploy/health_check.sh >> $LOG/health_check.log 2>&1
+
+# ── Log summary: midnight every day ──────────────────────────────────────────
+# Appends a one-liner status to a daily digest log.
+0 0 * * * echo "$(date): $(sqlite3 $APP/data/trading.db 'SELECT COUNT(*) FROM system_runs WHERE DATE(started_at)=DATE(\"now\") AND status=\"success\"') successful runs today" >> $LOG/daily_digest.log 2>&1

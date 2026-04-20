@@ -1,0 +1,33 @@
+[Unit]
+Description=UncleJV2 Streamlit Dashboard
+Documentation=https://github.com/YOUR_USER/UncleJV2
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=trader
+Group=trader
+WorkingDirectory=/opt/trading/trading_system
+
+EnvironmentFile=/opt/trading/trading_system/.env
+
+ExecStart=/opt/trading/trading_system/.venv/bin/streamlit run webapp/dashboard.py \
+    --server.port 8501 \
+    --server.address 127.0.0.1 \
+    --server.headless true \
+    --browser.gatherUsageStats false \
+    --server.fileWatcherType none
+
+# Restart if it crashes; not on clean exit
+Restart=on-failure
+RestartSec=15
+
+# Give it 20 seconds to start up (streamlit can be slow on cold start)
+TimeoutStartSec=30
+
+StandardOutput=append:/var/log/trading/streamlit.log
+StandardError=append:/var/log/trading/streamlit.log
+
+[Install]
+WantedBy=multi-user.target

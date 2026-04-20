@@ -1,0 +1,16 @@
+bull_trend:
+  allowed_setups: [trend_pullback, breakout, base_breakout]
+  size_multiplier: 1.0
+bull_pullback:
+  allowed_setups: [mean_reversion, trend_pullback]
+  size_multiplier: 0.7
+chop:
+  allowed_setups: [mean_reversion]
+  size_multiplier: 0.5
+bear:
+  allowed_setups: []
+  size_multiplier: 0.0
+crisis:
+  allowed_setups: []
+  size_multiplier: 0.0
+  flatten_book: true

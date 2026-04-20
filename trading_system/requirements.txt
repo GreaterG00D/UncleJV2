@@ -1,0 +1,8 @@
+alpaca-py
+python-dotenv
+pyyaml
+pandas
+yfinance
+streamlit
+requests
+apscheduler

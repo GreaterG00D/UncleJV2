@@ -1,0 +1,34 @@
+[Unit]
+Description=UncleJV2 Market Monitor
+Documentation=https://github.com/YOUR_USER/UncleJV2
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=trader
+Group=trader
+WorkingDirectory=/opt/trading/trading_system
+
+# Secrets loaded from .env file (KEY=value format, no exports)
+EnvironmentFile=/opt/trading/trading_system/.env
+
+# DRY_RUN=true until explicitly changed to false after 30-day paper period
+Environment=DRY_RUN=true
+
+ExecStart=/opt/trading/trading_system/.venv/bin/python -m orchestrator.market_monitor
+
+# Do NOT auto-restart — the monitor exits cleanly at market close.
+# Cron re-starts it the next trading day at 9:29 AM ET.
+Restart=no
+
+# Give it 10 seconds to shut down cleanly before SIGKILL
+TimeoutStopSec=10
+
+StandardOutput=append:/var/log/trading/market_monitor.log
+StandardError=append:/var/log/trading/market_monitor.log
+
+[Install]
+# Not enabled at boot — started by cron.
+# Run: sudo systemctl start market-monitor
+WantedBy=multi-user.target
